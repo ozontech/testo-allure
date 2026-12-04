@@ -33,24 +33,27 @@ func Step[T CommonT](
 
 	var step *PluginAllure
 
-	options = append(options, asStep(&step))
+	options = append(options, asStep(), testoplugin.Option{
+		Value: option(func(s *PluginAllure) { step = s }),
+	})
 
 	if testo.Run(t, name, f, options...) {
-		// propagate skip
 		if step != nil && step.Skipped() {
 			t.SkipNow()
 		}
-	} else {
-		// propagate fatal error
-		if testo.Reflect(t).HasFatalSubtest {
-			u := t.unwrapAllure()
 
-			// to skip trace capturing
-			u.inAssertion.Store(true)
-			defer u.inAssertion.Store(false)
+		return
+	}
 
-			t.FailNow()
-		}
+	// propagate fatal error
+	if testo.Reflect(t).HasFatalSubtest {
+		u := t.unwrapAllure()
+
+		// to skip trace capturing
+		u.inAssertion.Store(true)
+		defer u.inAssertion.Store(false)
+
+		t.FailNow()
 	}
 }
 
